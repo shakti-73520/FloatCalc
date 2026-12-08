@@ -50,6 +50,7 @@ class CalculatorOverlayService : Service() {
     private var restoreX = 0
     private var restoreY = 0
     private var restoreScale = 1f
+    private var directModeActive = false
 
     override fun onCreate() {
         super.onCreate()
@@ -59,17 +60,31 @@ class CalculatorOverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action ?: ACTION_START) {
-            ACTION_START -> ensureCalculatorOverlay()
-            ACTION_STOP -> stopSelf()
+        return when (intent?.action ?: ACTION_START) {
+            ACTION_START -> {
+                directModeActive = false
+                updateNotification(isDirectMode = false)
+                ensureCalculatorOverlay()
+                START_STICKY
+            }
+            ACTION_TOGGLE_DIRECT -> {
+                handleDirectToggle()
+                START_NOT_STICKY
+            }
+            ACTION_STOP -> {
+                directModeActive = false
+                stopSelf()
+                START_NOT_STICKY
+            }
+            else -> START_NOT_STICKY
         }
-        return START_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        closeCalculator()
+        directModeActive = false
+        closeCalculator(stopIfNoOrb = false)
         removeIconWindow()
         mainHandler.removeCallbacksAndMessages(null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -79,6 +94,48 @@ class CalculatorOverlayService : Service() {
             stopForeground(true)
         }
         super.onDestroy()
+    }
+
+    private fun handleDirectToggle() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            !Settings.canDrawOverlays(this)
+        ) {
+            disableOrbModeIfActive()
+            directModeActive = false
+            stopSelf()
+            return
+        }
+
+        if (calculatorView != null) {
+            disableOrbModeIfActive()
+            directModeActive = false
+            closeCalculator(stopIfNoOrb = false)
+            stopSelf()
+            return
+        }
+
+        disableOrbModeIfActive()
+        directModeActive = true
+        updateNotification(isDirectMode = true)
+        openCalculator()
+        if (calculatorView == null) {
+            directModeActive = false
+            stopSelf()
+        }
+    }
+
+    private fun disableOrbModeIfActive() {
+        val hadOrb = iconRoot != null || iconAttached
+        if (hadOrb) {
+            removeIconWindow()
+        }
+        val prefs = getSharedPreferences(FloatCalcPreferences.PREFS_NAME, MODE_PRIVATE)
+        if (prefs.getBoolean(FloatCalcPreferences.PREF_FLOATING_CALCULATOR, false)) {
+            prefs.edit()
+                .putBoolean(FloatCalcPreferences.PREF_FLOATING_CALCULATOR, false)
+                .apply()
+            GlobalCalculatorTileService.requestRefresh(this)
+        }
     }
 
     private fun ensureCalculatorOverlay() {
@@ -450,7 +507,7 @@ class CalculatorOverlayService : Service() {
         }
     }
 
-    private fun closeCalculator() {
+    private fun closeCalculator(stopIfNoOrb: Boolean = true) {
         calculatorWindowRoot?.let { root ->
             try {
                 windowManager.removeView(root)
@@ -463,7 +520,12 @@ class CalculatorOverlayService : Service() {
         calculatorBaseWidth = 0
         calculatorBaseHeight = 0
         calculatorMaximized = false
-        iconRoot?.bringToFront()
+        if (stopIfNoOrb && iconRoot == null && directModeActive) {
+            directModeActive = false
+            stopSelf()
+        } else {
+            iconRoot?.bringToFront()
+        }
     }
 
     private fun removeIconWindow() {
@@ -521,11 +583,22 @@ class CalculatorOverlayService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification =
+    private fun updateNotification(isDirectMode: Boolean) {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.notify(NOTIFICATION_ID, buildNotification(isDirectMode))
+    }
+
+    private fun buildNotification(isDirectMode: Boolean = false): Notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.calculator_launcher)
             .setContentTitle("FloatCalc calculator is active")
-            .setContentText("The calculator icon is available over other apps")
+            .setContentText(
+                if (isDirectMode) {
+                    "The floating calculator window is open"
+                } else {
+                    "The calculator icon is available over other apps"
+                }
+            )
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
@@ -539,6 +612,8 @@ class CalculatorOverlayService : Service() {
     companion object {
         const val ACTION_START = "com.floatcalc.app.action.CALCULATOR_OVERLAY_START"
         const val ACTION_STOP = "com.floatcalc.app.action.CALCULATOR_OVERLAY_STOP"
+        const val ACTION_TOGGLE_DIRECT =
+            "com.floatcalc.app.action.CALCULATOR_OVERLAY_TOGGLE_DIRECT"
         private const val CHANNEL_ID = "floatcalc_global_calculator"
         private const val NOTIFICATION_ID = 9202
     }

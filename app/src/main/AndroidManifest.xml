@@ -15,6 +15,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.FloatCalc">
 
+        <activity
+            android:name=".DirectCalculatorToggleActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:theme="@style/Theme.FloatCalc.Transparent">
+            <intent-filter>
+                <action android:name="com.floatcalc.app.action.TOGGLE_DIRECT_CALCULATOR" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".CalculatorOverlayService"
             android:exported="false"
