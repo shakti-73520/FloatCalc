@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Crisp pixel-art maximize square (outer CW, hole CCW) -->
+    <path
+        android:fillColor="#FFEAC0"
+        android:pathData="M3,3 H13 V13 H3 Z M5,5 V11 H11 V5 Z" />
+</vector>

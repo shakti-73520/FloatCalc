@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Crisp pixel-art left chevron < -->
+    <path
+        android:fillColor="#FFEAC0"
+        android:pathData="M9,2 H11 V4 H10 V5 H9 V6 H8 V7 H7 V9 H8 V10 H9 V11 H10 V12 H11 V14 H9 V13 H8 V12 H7 V11 H6 V10 H5 V9 H4 V7 H5 V6 H6 V5 H7 V4 H8 V3 H9 Z" />
+</vector>

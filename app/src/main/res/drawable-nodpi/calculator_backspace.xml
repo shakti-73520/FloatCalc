@@ -1,9 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="28dp"
-    android:height="28dp"
+    android:width="32dp"
+    android:height="22dp"
     android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportHeight="16">
+    <!-- Dark espresso pixel outline -->
     <path
-        android:fillColor="#F4F7FF"
-        android:pathData="M10.7,15.3Q10.975,15.575 11.4,15.575Q11.825,15.575 12.1,15.3L14,13.4L15.9,15.3Q16.175,15.575 16.6,15.575Q17.025,15.575 17.3,15.3Q17.575,15.025 17.575,14.6Q17.575,14.175 17.3,13.9L15.4,12L17.3,10.1Q17.575,9.825 17.575,9.4Q17.575,8.975 17.3,8.7Q17.025,8.425 16.6,8.425Q16.175,8.425 15.9,8.7L14,10.6L12.1,8.7Q11.825,8.425 11.4,8.425Q10.975,8.425 10.7,8.7Q10.425,8.975 10.425,9.4Q10.425,9.825 10.7,10.1L12.6,12L10.7,13.9Q10.425,14.175 10.425,14.6Q10.425,15.025 10.7,15.3ZM9,19Q8.5,19 8.062,18.775Q7.625,18.55 7.35,18.15L3.825,13.15Q3.475,12.625 3.475,12Q3.475,11.375 3.825,10.85L7.35,5.85Q7.625,5.45 8.062,5.225Q8.5,5 9,5H19Q19.825,5 20.413,5.588Q21,6.175 21,7V17Q21,17.825 20.413,18.413Q19.825,19 19,19ZM5.45,12L9,17H19V7H9Z" />
+        android:fillColor="#240906"
+        android:pathData="M7,1 H22 V2 H23 V14 H22 V15 H7 V14 H6 V13 H5 V12 H4 V11 H3 V10 H2 V9 H1 V7 H2 V6 H3 V5 H4 V4 H5 V3 H6 V2 H7 Z" />
+    <!-- Cream-ivory pixel tag body -->
+    <path
+        android:fillColor="#FFF5DE"
+        android:pathData="M8,2 H21 V3 H22 V13 H21 V14 H8 V13 H7 V12 H6 V11 H5 V10 H4 V9 H3 V7 H4 V6 H5 V5 H6 V4 H7 V3 H8 Z" />
+    <!-- Subtle warm bottom bevel inside tag -->
+    <path
+        android:fillColor="#E9CDA0"
+        android:pathData="M8,13 H21 V14 H8 Z" />
+    <!-- Inner crimson-red pixel X -->
+    <path
+        android:fillColor="#B82018"
+        android:pathData="M11,5 H13 V6 H14 V7 H15 V6 H16 V5 H18 V7 H17 V8 H16 V9 H17 V10 H18 V12 H16 V11 H15 V10 H14 V11 H13 V12 H11 V10 H12 V9 H13 V8 H12 V7 H11 Z" />
 </vector>

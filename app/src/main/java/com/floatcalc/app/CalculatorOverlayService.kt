@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -121,6 +122,11 @@ class CalculatorOverlayService : Service() {
         }
         root.addView(icon)
 
+        val dragThresholdPx = maxOf(
+            ViewConfiguration.get(this).scaledTouchSlop,
+            dp(12f)
+        ).toFloat()
+        val dragThresholdSq = dragThresholdPx * dragThresholdPx
         var downRawX = 0f
         var downRawY = 0f
         var startX = 0
@@ -140,7 +146,7 @@ class CalculatorOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
-                    if (!moved && dx * dx + dy * dy > dp(6f).toFloat().let { it * it }) {
+                    if (!moved && dx * dx + dy * dy > dragThresholdSq) {
                         moved = true
                     }
                     if (moved) {

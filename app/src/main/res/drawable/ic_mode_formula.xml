@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:width="22dp"
+    android:height="22dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Crisp pixel-art Sigma (Σ) matching reference UI -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M4,3h16v2H8.2l4.1,6 -4.1,8H20v2H4v-2l5.9,-8L4,5V3zM14,7h6v2h-6V7zM14,11h6v2h-6v-2zM14,15h6v2h-6v-2z" />
+        android:pathData="M3,2 H13 V5 H11 V4 H6 V5 H7 V6 H8 V7 H9 V9 H8 V10 H7 V11 H6 V12 H11 V11 H13 V14 H3 V12 H4 V11 H5 V10 H6 V9 H7 V7 H6 V6 H5 V5 H4 V4 H3 Z" />
 </vector>

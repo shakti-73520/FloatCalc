@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <!-- Crisp pixel-art minimize bar -->
+    <path
+        android:fillColor="#FFEAC0"
+        android:pathData="M3,7 H13 V9 H3 Z" />
+</vector>

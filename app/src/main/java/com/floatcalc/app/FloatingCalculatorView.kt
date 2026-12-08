@@ -37,6 +37,10 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -61,36 +65,41 @@ class FloatingCalculatorView(
 
     private val density = resources.displayMetrics.density
     private fun dp(value: Int): Int = (value * density + 0.5f).toInt()
+    private fun dpF(value: Float): Float = value * density
 
-    private val panelBackground = Color.parseColor("#11182C")
-    private val displayBackground = Color.parseColor("#202943")
-    private val textPrimary = Color.parseColor("#F4F7FF")
-    private val textSecondary = Color.parseColor("#B9C9F7")
+    private val panelBackground = Color.parseColor("#1B0E07")
+    private val displayBackground = Color.parseColor("#FCE0B0")
+    private val textPrimary = Color.parseColor("#4A2B16")
+    private val textSecondary = Color.parseColor("#140A05")
     private val blue = Color.parseColor("#62B7FF")
     private val blueFill = Color.parseColor("#1777D8")
     private val grayFill = Color.parseColor("#596378")
     private val greenFill = Color.parseColor("#22D889")
     private val pinkFill = Color.parseColor("#DB29F4")
-    private val pressRipple = Color.parseColor("#80FFFFFF")
-    private val numberFill = Color.parseColor("#1E1E1E")
-    private val numberText = Color.WHITE
-    private val decimalFill = Color.parseColor("#FACC15")
-    private val decimalText = Color.parseColor("#1E1E1E")
-    private val operatorFill = Color.parseColor("#22D3EE")
-    private val operatorText = Color.parseColor("#0F172A")
-    private val scientificFill = Color.parseColor("#A855F7")
-    private val scientificText = Color.WHITE
-    private val bracketFill = Color.parseColor("#F97316")
-    private val bracketText = Color.WHITE
-    private val dangerFill = Color.parseColor("#EF4444")
-    private val dangerText = Color.WHITE
-    private val equalsFill = Color.parseColor("#D946EF")
-    private val equalsText = Color.WHITE
-    private val inputNumberText = Color.WHITE
-    private val inputDecimalText = Color.parseColor("#FACC15")
-    private val inputOperatorText = Color.parseColor("#22D3EE")
-    private val inputScientificText = Color.parseColor("#A855F7")
-    private val inputBracketText = Color.parseColor("#F97316")
+    private val pressRipple = Color.parseColor("#55FFEAC0")
+    private val numberFill = Color.parseColor("#F8CC86")
+    private val numberText = Color.parseColor("#140A05")
+    private val decimalFill = Color.parseColor("#FBB914")
+    private val decimalText = Color.parseColor("#140A05")
+    private val operatorFill = Color.parseColor("#12878C")
+    private val operatorText = Color.parseColor("#FFFFFF")
+    private val scientificFill = Color.parseColor("#6F274B")
+    private val scientificText = Color.parseColor("#FFF9EE")
+    private val bracketFill = Color.parseColor("#EE7A0E")
+    private val bracketText = Color.parseColor("#FFF9EE")
+    private val dangerFill = Color.parseColor("#CA261C")
+    private val dangerText = Color.parseColor("#FFF8EC")
+    private val equalsFill = Color.parseColor("#893A72")
+    private val equalsText = Color.parseColor("#FFF8FC")
+    private val inputNumberText = Color.parseColor("#180D06")
+    private val inputDecimalText = Color.parseColor("#B45309")
+    private val inputOperatorText = Color.parseColor("#0A6268")
+    private val inputScientificText = Color.parseColor("#6B1E45")
+    private val inputBracketText = Color.parseColor("#C2410C")
+
+    private val pixelSansBold: Typeface = getCachedPixelFont(context)
+
+    private val pixelDisplayBold: Typeface = pixelSansBold
 
     private var inverseEnabled = false
     private var degreeModeEnabled = true
@@ -113,7 +122,7 @@ class FloatingCalculatorView(
     private lateinit var formulaBody: FrameLayout
     private var calculatorModePill: ImageView? = null
     private var formulaModePill: ImageView? = null
-    private var formulaBackButton: TextView? = null
+    private var formulaBackButton: ImageView? = null
     private var formulaModeEnabled = false
     private var formulaDetailOpen = false
     private var modeTransitionRunning = false
@@ -193,20 +202,10 @@ class FloatingCalculatorView(
     )
 
     init {
-        setPadding(dp(10), dp(8), dp(10), dp(8))
-        background = NeonRoundedDrawable(
-            dp(28).toFloat(),
-            intArrayOf(
-                Color.parseColor("#263A63"),
-                panelBackground,
-                Color.parseColor("#1B1638")
-            ),
-            intArrayOf(
-                Color.parseColor("#51C5FF"),
-                Color.parseColor("#778FFF"),
-                Color.parseColor("#E05BFF")
-            ),
-            dp(2).toFloat()
+        setPadding(dp(14), dp(12), dp(14), dp(14))
+        background = PixelWindowFrameDrawable(
+            pixelSize = dpF(3.5f),
+            showBottomFlourishes = true
         )
         elevation = dp(24).toFloat()
         clipChildren = false
@@ -217,7 +216,7 @@ class FloatingCalculatorView(
     private fun buildUi() {
         contentContainer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(4), dp(2), dp(4), dp(2))
+            setPadding(dp(2), dp(2), dp(2), dp(4))
         }
         addView(
             contentContainer,
@@ -229,19 +228,16 @@ class FloatingCalculatorView(
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(2), 0, 0, dp(4))
         }
-        formulaBackButton = TextView(context).apply {
-            text = "‹"
-            textSize = 30f
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#D8E6FF"))
+        installDragTouch(header)
+        formulaBackButton = ImageView(context).apply {
+            setImageResource(R.drawable.ic_pixel_back)
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            setPadding(dp(7), dp(7), dp(7), dp(7))
             contentDescription = "Back to formula cards"
-            background = gradientRounded(
-                intArrayOf(Color.parseColor("#405E9C"), Color.parseColor("#202F57")),
-                Color.parseColor("#89B8FF"),
-                12
-            )
+            background = darkHeaderButtonBackground()
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(38)).apply {
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
                 rightMargin = dp(5)
             }
         }.also {
@@ -250,41 +246,6 @@ class FloatingCalculatorView(
         }
         header.addView(formulaBackButton)
 
-        val headerIcon = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = gradientRounded(
-                intArrayOf(Color.parseColor("#526C9F"), Color.parseColor("#1C2B4B")),
-                Color.parseColor("#9BC6FF"),
-                14
-            )
-            repeat(3) {
-                val dotRow = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                }
-                repeat(3) {
-                    dotRow.addView(View(context).apply {
-                        background = GradientDrawable().apply {
-                            shape = GradientDrawable.OVAL
-                            setColor(Color.parseColor("#8DCCFF"))
-                        }
-                    }, LinearLayout.LayoutParams(dp(4), dp(4)).apply {
-                        leftMargin = dp(2)
-                        rightMargin = dp(2)
-                        topMargin = dp(1)
-                        bottomMargin = dp(1)
-                    })
-                }
-                addView(dotRow, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    dp(8)
-                ))
-            }
-        }
-        header.addView(headerIcon, LinearLayout.LayoutParams(dp(38), dp(38)).apply {
-            rightMargin = dp(10)
-        })
         val modeSwitch = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -304,28 +265,17 @@ class FloatingCalculatorView(
         ) {
             showFormulaMode()
         }
-        modeSwitch.addView(calculatorModePill, LinearLayout.LayoutParams(dp(38), dp(34)).apply {
-            rightMargin = dp(3)
+        modeSwitch.addView(calculatorModePill, LinearLayout.LayoutParams(dp(46), dp(38)).apply {
+            rightMargin = 0
         })
-        modeSwitch.addView(formulaModePill, LinearLayout.LayoutParams(dp(38), dp(34)).apply {
-            leftMargin = dp(3)
+        modeSwitch.addView(formulaModePill, LinearLayout.LayoutParams(dp(46), dp(38)).apply {
+            leftMargin = 0
         })
         header.addView(modeSwitch)
         installDragTouch(modeSwitch)
-        header.addView(headerButton("−", Color.parseColor("#9BB5E8")) { onMinimize() })
-        header.addView(headerButton("□", Color.parseColor("#C8DDFF")) { onMaximize() })
-        header.addView(headerButton("×", Color.parseColor("#FF9CAF"), true) { onClose() })
-        val headerGrip = TextView(context).apply {
-            text = "⠿"
-            textSize = 24f
-            gravity = Gravity.CENTER
-            setTextColor(textPrimary)
-            layoutParams = LinearLayout.LayoutParams(dp(26), dp(40)).apply {
-                leftMargin = dp(3)
-            }
-        }
-        header.addView(headerGrip)
-        installDragTouch(headerGrip)
+        header.addView(headerButton(R.drawable.ic_pixel_minimize, "Minimize calculator") { onMinimize() })
+        header.addView(headerButton(R.drawable.ic_pixel_maximize, "Maximize calculator") { onMaximize() })
+        header.addView(headerButton(R.drawable.ic_pixel_close, "Close calculator", true) { onClose() })
         contentContainer.addView(header, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ))
@@ -343,18 +293,13 @@ class FloatingCalculatorView(
 
         val display = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(10))
-            background = gradientRounded(
-                intArrayOf(
-                    Color.parseColor("#3A5281"),
-                    displayBackground,
-                    Color.parseColor("#172039")
-                ),
-                Color.parseColor("#9EC5FF"),
-                24,
-                1
+            setPadding(dp(22), dp(16), dp(22), dp(16))
+            background = PixelParchmentBoxDrawable(
+                pixelSize = dpF(3.2f),
+                cornerInsets = intArrayOf(3, 2, 1),
+                ornamentScale = 1.05f
             )
-            elevation = dp(7).toFloat()
+            elevation = dp(4).toFloat()
         }
         val displayTop = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -362,22 +307,28 @@ class FloatingCalculatorView(
         }
         displayTop.addView(TextView(context).apply {
             text = "DEG"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = 15f
+            typeface = pixelDisplayBold
+            letterSpacing = 0.02f
             setTextColor(textSecondary)
             layoutParams = LinearLayout.LayoutParams(0, dp(24), 1f)
         }.also { modeIndicator = it })
         displayTop.addView(Button(context).apply {
             text = "Copy"
             textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = pixelSansBold
             isAllCaps = false
-            setTextColor(Color.WHITE)
-            background = gradientRounded(
-                intArrayOf(Color.parseColor("#4F8CFF"), Color.parseColor("#2546A8")),
-                Color.parseColor("#A8C9FF"),
-                10,
-                1
+            setTextColor(Color.parseColor("#140A05"))
+            background = PixelButtonDrawable(
+                pixelSize = dpF(2f),
+                cornerInsets = intArrayOf(2, 1),
+                fillColor = Color.parseColor("#F6C97D"),
+                innerTopHighlight = Color.parseColor("#FFF0C8"),
+                innerBottomShadow = Color.parseColor("#D49448"),
+                borderTop = Color.parseColor("#FFF4D8"),
+                borderMid = Color.parseColor("#ECC072"),
+                borderBottom = Color.parseColor("#B5742E"),
+                withDropShadow = false
             )
             minWidth = 0
             minHeight = 0
@@ -407,8 +358,8 @@ class FloatingCalculatorView(
             )
         }
         expressionScroll.addView(EditText(context).apply {
-            textSize = 34f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = 32f
+            typeface = pixelSansBold
             setTextColor(inputNumberText)
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             isSingleLine = true
@@ -447,7 +398,7 @@ class FloatingCalculatorView(
         display.addView(TextView(context).apply {
             text = ""
             textSize = 20f
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = pixelSansBold
             setTextColor(textPrimary)
             gravity = Gravity.END
             isSingleLine = true
@@ -459,22 +410,28 @@ class FloatingCalculatorView(
             contentDescription = "Copy result"
         }.also { resultDisplay = it })
         calculatorBody.addView(display, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(178)
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(158)
         ).apply {
             topMargin = dp(2)
-            bottomMargin = dp(10)
+            bottomMargin = dp(8)
         })
 
         val displayHandle = View(context).apply {
-            background = gradientRounded(
-                intArrayOf(Color.parseColor("#9BE5FF"), Color.parseColor("#2DAEFF")),
-                Color.TRANSPARENT,
-                6
+            background = PixelButtonDrawable(
+                pixelSize = dpF(2.2f),
+                cornerInsets = intArrayOf(1),
+                fillColor = Color.parseColor("#F5AA38"),
+                innerTopHighlight = Color.parseColor("#FFE8AC"),
+                innerBottomShadow = Color.parseColor("#BD6D14"),
+                borderTop = Color.parseColor("#FFE4A2"),
+                borderMid = Color.parseColor("#F09D2E"),
+                borderBottom = Color.parseColor("#A65B10"),
+                withDropShadow = false
             )
         }
-        calculatorBody.addView(displayHandle, LinearLayout.LayoutParams(dp(48), dp(5)).apply {
+        calculatorBody.addView(displayHandle, LinearLayout.LayoutParams(dp(54), dp(10)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = dp(10)
+            bottomMargin = dp(8)
         })
 
         val rows = listOf(
@@ -499,14 +456,14 @@ class FloatingCalculatorView(
                     calculatorButton(key, rowIndex)
                 }
                 row.addView(button, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
-                    leftMargin = dp(4)
-                    rightMargin = dp(4)
-                    topMargin = dp(4)
-                    bottomMargin = if (rowIndex == rows.lastIndex) dp(2) else dp(4)
+                    leftMargin = dp(3)
+                    rightMargin = dp(3)
+                    topMargin = dp(3)
+                    bottomMargin = if (rowIndex == rows.lastIndex) dp(2) else dp(3)
                 })
             }
             calculatorBody.addView(row, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(62)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(60)
             ))
         }
 
@@ -515,13 +472,6 @@ class FloatingCalculatorView(
             clipChildren = false
             clipToPadding = false
         }
-        formulaBody.addView(
-            buildFormulaGrid(),
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            )
-        )
         contentContainer.addView(
             formulaBody,
             LinearLayout.LayoutParams(
@@ -571,33 +521,53 @@ class FloatingCalculatorView(
         setImageResource(iconRes)
         contentDescription = description
         scaleType = ImageView.ScaleType.CENTER_INSIDE
-        setPadding(dp(7), dp(5), dp(7), dp(5))
+        setPadding(dp(8), dp(6), dp(8), dp(6))
         background = modePillBackground(selected)
+        setColorFilter(modePillIconTint(selected))
         isClickable = true
         addPressFeedback(this)
         setOnClickListener { action() }
     }
 
+    private fun modePillIconTint(selected: Boolean): Int =
+        if (selected) Color.parseColor("#1B0F08") else Color.parseColor("#FFF4DA")
+
     private fun modePillBackground(selected: Boolean): Drawable =
         if (selected) {
-            gradientRounded(
-                intArrayOf(Color.parseColor("#4F9EFF"), Color.parseColor("#244AAB")),
-                Color.parseColor("#B8D9FF"),
-                12,
-                1
+            PixelButtonDrawable(
+                pixelSize = dpF(2.8f),
+                cornerInsets = intArrayOf(3, 1, 1),
+                fillColor = Color.parseColor("#F8CC84"),
+                innerTopHighlight = Color.parseColor("#FFF0C8"),
+                innerBottomShadow = Color.parseColor("#D89444"),
+                borderTop = Color.parseColor("#FFF5DC"),
+                borderMid = Color.parseColor("#F2C478"),
+                borderBottom = Color.parseColor("#B6742C"),
+                withDropShadow = true
             )
         } else {
-            gradientRounded(
-                intArrayOf(Color.parseColor("#35466E"), Color.parseColor("#1D2847")),
-                Color.parseColor("#647BAE"),
-                12,
-                1
+            PixelButtonDrawable(
+                pixelSize = dpF(2.8f),
+                cornerInsets = intArrayOf(3, 1, 1),
+                fillColor = Color.parseColor("#24130A"),
+                innerTopHighlight = Color.parseColor("#3B2113"),
+                innerBottomShadow = Color.parseColor("#110703"),
+                borderTop = Color.parseColor("#ECC076"),
+                borderMid = Color.parseColor("#D49B52"),
+                borderBottom = Color.parseColor("#8E5A24"),
+                withDropShadow = true
             )
         }
 
     private fun updateModePills() {
-        calculatorModePill?.background = modePillBackground(!formulaModeEnabled)
-        formulaModePill?.background = modePillBackground(formulaModeEnabled)
+        calculatorModePill?.apply {
+            background = modePillBackground(!formulaModeEnabled)
+            setColorFilter(modePillIconTint(!formulaModeEnabled))
+        }
+        formulaModePill?.apply {
+            background = modePillBackground(formulaModeEnabled)
+            setColorFilter(modePillIconTint(formulaModeEnabled))
+        }
     }
 
     private fun showCalculatorMode() {
@@ -611,6 +581,15 @@ class FloatingCalculatorView(
 
     private fun showFormulaMode() {
         if (formulaModeEnabled || modeTransitionRunning) return
+        if (formulaBody.childCount == 0) {
+            formulaBody.addView(
+                buildFormulaGrid(),
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
         formulaModeEnabled = true
         formulaDetailOpen = false
         formulaBackButton?.visibility = View.GONE
@@ -709,30 +688,55 @@ class FloatingCalculatorView(
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            setPadding(dp(6), dp(4), dp(6), dp(6))
+            setPadding(dp(4), dp(2), dp(4), dp(8))
         }
         val stack = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
         }
-        stack.addView(TextView(context).apply {
-            text = "FORMULA VAULT"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.12f
+
+        val banner = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#D8E7FF"))
-            background = gradientRounded(
-                intArrayOf(Color.parseColor("#3C5B9C"), Color.parseColor("#241E5A")),
-                Color.parseColor("#9DC9FF"),
-                14,
-                1
+            setPadding(dp(18), dp(6), dp(18), dp(6))
+            background = PixelParchmentBoxDrawable(
+                pixelSize = dpF(2.8f),
+                cornerInsets = intArrayOf(2, 1),
+                ornamentScale = 0.85f
             )
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(34)
-            ).apply {
-                bottomMargin = dp(7)
-            }
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_pixel_books)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = null
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(20)).apply {
+                    rightMargin = dp(10)
+                }
+            })
+            addView(TextView(context).apply {
+                text = "FORMULA VAULT"
+                textSize = 15f
+                typeface = pixelDisplayBold
+                letterSpacing = 0.08f
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#1B0F08"))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            })
+            addView(ImageView(context).apply {
+                setImageResource(R.drawable.ic_pixel_books)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                contentDescription = null
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(20)).apply {
+                    leftMargin = dp(10)
+                }
+            })
+        }
+        stack.addView(banner, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(46)
+        ).apply {
+            bottomMargin = dp(8)
         })
 
         formulaCards.chunked(2).forEach { rowCards ->
@@ -743,7 +747,7 @@ class FloatingCalculatorView(
             rowCards.forEach { card ->
                 row.addView(
                     formulaCardView(card),
-                    LinearLayout.LayoutParams(0, dp(136), 1f).apply {
+                    LinearLayout.LayoutParams(0, dp(138), 1f).apply {
                         leftMargin = dp(3)
                         rightMargin = dp(3)
                         bottomMargin = dp(7)
@@ -753,7 +757,7 @@ class FloatingCalculatorView(
             if (rowCards.size == 1) {
                 row.addView(
                     View(context),
-                    LinearLayout.LayoutParams(0, dp(136), 1f).apply {
+                    LinearLayout.LayoutParams(0, dp(138), 1f).apply {
                         leftMargin = dp(3)
                         rightMargin = dp(3)
                     }
@@ -763,7 +767,7 @@ class FloatingCalculatorView(
                 row,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(143)
+                    dp(145)
                 )
             )
         }
@@ -781,34 +785,49 @@ class FloatingCalculatorView(
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(4), dp(4), dp(4))
-            background = gradientRounded(
-                intArrayOf(Color.parseColor("#243967"), Color.parseColor("#171A37")),
-                Color.parseColor("#638DDE"),
-                16,
-                1
+            setPadding(dp(8), dp(8), dp(8), dp(7))
+            background = PixelDarkCardDrawable(
+                pixelSize = dpF(2.8f),
+                cornerInsets = intArrayOf(3, 1, 1),
+                showCornerOrnaments = false
             )
-            elevation = dp(5).toFloat()
+            elevation = dp(4).toFloat()
             isClickable = true
             contentDescription = "Open ${card.title}"
             addPressFeedback(this)
             setOnClickListener { openFormulaCard(card) }
             addView(ImageView(context).apply {
-                setImageBitmap(decodeFormulaThumbnail(card.imageRes))
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 contentDescription = card.title
+                loadFormulaThumbnailInto(this, card.imageRes)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(96)
-                )
+                    dp(86)
+                ).apply {
+                    bottomMargin = dp(5)
+                }
             })
             addView(TextView(context).apply {
                 text = card.title
                 textSize = 10f
-                typeface = Typeface.DEFAULT_BOLD
+                typeface = pixelSansBold
                 gravity = Gravity.CENTER
                 maxLines = 2
-                setTextColor(Color.WHITE)
+                includeFontPadding = false
+                setLineSpacing(0f, 0.92f)
+                setPadding(dp(6), dp(2), dp(6), dp(2))
+                setTextColor(Color.parseColor("#140A05"))
+                background = PixelButtonDrawable(
+                    pixelSize = dpF(2.2f),
+                    cornerInsets = intArrayOf(2, 1),
+                    fillColor = Color.parseColor("#F8CC86"),
+                    innerTopHighlight = Color.parseColor("#FFEEC2"),
+                    innerBottomShadow = Color.parseColor("#D49448"),
+                    borderTop = Color.parseColor("#FFF4D6"),
+                    borderMid = Color.parseColor("#ECC072"),
+                    borderBottom = Color.parseColor("#B67630"),
+                    withDropShadow = false
+                )
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     dp(28)
@@ -816,12 +835,30 @@ class FloatingCalculatorView(
             })
         }
 
-    private fun decodeFormulaThumbnail(imageRes: Int): Bitmap? {
+    private fun loadFormulaThumbnailInto(target: ImageView, imageRes: Int) {
+        val cached = thumbnailCache[imageRes]
+        if (cached != null && !cached.isRecycled) {
+            target.setImageBitmap(cached)
+            return
+        }
+        val appResources = context.applicationContext.resources
+        thumbnailExecutor.execute {
+            val decoded = thumbnailCache[imageRes]?.takeIf { !it.isRecycled }
+                ?: decodeFormulaThumbnail(appResources, imageRes)?.also {
+                    thumbnailCache[imageRes] = it
+                }
+            if (decoded != null) {
+                target.post { target.setImageBitmap(decoded) }
+            }
+        }
+    }
+
+    private fun decodeFormulaThumbnail(res: android.content.res.Resources, imageRes: Int): Bitmap? {
         val options = BitmapFactory.Options().apply {
             inSampleSize = 4
             inPreferredConfig = Bitmap.Config.RGB_565
         }
-        return BitmapFactory.decodeResource(resources, imageRes, options)
+        return BitmapFactory.decodeResource(res, imageRes, options)
     }
 
     private fun buildFormulaDetail(card: FormulaCard, cardIndex: Int): View {
@@ -835,7 +872,12 @@ class FloatingCalculatorView(
             dp(220)
         }
         return FrameLayout(context).apply {
-            setBackgroundColor(Color.parseColor("#0B1020"))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = PixelDarkCardDrawable(
+                pixelSize = dpF(3f),
+                cornerInsets = intArrayOf(3, 1, 1),
+                showCornerOrnaments = true
+            )
             addView(
                 ZoomableFormulaImageView(context) { direction ->
                     openFormulaCardAt(cardIndex + direction)
@@ -905,7 +947,7 @@ class FloatingCalculatorView(
         init {
             scaleType = ScaleType.MATRIX
             isClickable = true
-            setBackgroundColor(Color.parseColor("#0B1020"))
+            setBackgroundColor(Color.parseColor("#120905"))
         }
 
         override fun onSizeChanged(width: Int, height: Int, oldWidth: Int, oldHeight: Int) {
@@ -1014,85 +1056,130 @@ class FloatingCalculatorView(
         )
     }
 
+    private fun darkHeaderButtonBackground(): Drawable =
+        PixelButtonDrawable(
+            pixelSize = dpF(2.8f),
+            cornerInsets = intArrayOf(3, 1, 1),
+            fillColor = Color.parseColor("#211108"),
+            innerTopHighlight = Color.parseColor("#381F12"),
+            innerBottomShadow = Color.parseColor("#110703"),
+            borderTop = Color.parseColor("#FCE2A8"),
+            borderMid = Color.parseColor("#E8B870"),
+            borderBottom = Color.parseColor("#B6742C"),
+            withDropShadow = true
+        )
+
+    private fun dangerHeaderButtonBackground(): Drawable =
+        PixelButtonDrawable(
+            pixelSize = dpF(2.8f),
+            cornerInsets = intArrayOf(3, 1, 1),
+            fillColor = Color.parseColor("#C8281D"),
+            innerTopHighlight = Color.parseColor("#EB4E3E"),
+            innerBottomShadow = Color.parseColor("#88140E"),
+            borderTop = Color.parseColor("#FCE0AC"),
+            borderMid = Color.parseColor("#E89268"),
+            borderBottom = Color.parseColor("#9C3620"),
+            withDropShadow = true
+        )
+
     private fun headerButton(
-        label: String,
-        color: Int,
+        iconRes: Int,
+        description: String,
         danger: Boolean = false,
         action: () -> Unit
-    ): TextView = TextView(context).apply {
-        text = label
-        textSize = 21f
-        gravity = Gravity.CENTER
-        setTextColor(color)
-        background = gradientRounded(
-            if (danger) {
-                intArrayOf(Color.parseColor("#D86290"), Color.parseColor("#6B365C"))
-            } else {
-                intArrayOf(Color.parseColor("#607BAE"), Color.parseColor("#283858"))
-            },
-            if (danger) Color.parseColor("#FF9DBA") else Color.parseColor("#96B8F4"),
-            12
-        )
+    ): ImageView = ImageView(context).apply {
+        setImageResource(iconRes)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(dp(10), dp(9), dp(10), dp(10))
+        contentDescription = description
+        background = if (danger) dangerHeaderButtonBackground() else darkHeaderButtonBackground()
+        isClickable = true
         layoutParams = LinearLayout.LayoutParams(dp(42), dp(38)).apply {
-            leftMargin = dp(5)
+            leftMargin = dp(4)
         }
         addPressFeedback(this)
         setOnClickListener { action() }
     }
 
-    private fun calculatorButton(key: CalculatorKey, row: Int): Button = Button(context).apply {
-        text = if (key.id == "backspace") "" else key.label
-        textSize = when {
-            key.label.length > 2 -> 14f
-            key.label == "√" || key.label == "π" -> 22f
-            else -> 20f
+    private fun calculatorButton(key: CalculatorKey, row: Int): Button {
+        val backspaceDrawable = if (key.id == "backspace") {
+            ContextCompat.getDrawable(context, R.drawable.calculator_backspace)?.mutate()
+        } else {
+            null
         }
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(buttonTextColor(key))
-        isAllCaps = false
-        minWidth = 0
-        minHeight = 0
-        includeFontPadding = false
-        stateListAnimator = null
-        background = buttonBackground(key)
-        elevation = dp(if (key.label == "=" || key.label == "AC") 7 else 4).toFloat()
-        if (key.id == "backspace") {
-            setCompoundDrawablesWithIntrinsicBounds(R.drawable.calculator_backspace, 0, 0, 0)
-            compoundDrawables.forEach { it?.setTint(buttonTextColor(key)) }
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 0)
-            compoundDrawablePadding = 0
-        }
-        addPressFeedback(
-            this,
-            onDown = if (key.id == "backspace") {
-                { startBackspaceRepeat() }
-            } else {
-                null
-            },
-            onUp = if (key.id == "backspace") {
-                { stopBackspaceRepeat() }
-            } else {
-                null
+        return PixelCalcButton(
+            context = context,
+            outlineColor = buttonOutlineColor(key),
+            centerIcon = backspaceDrawable
+        ).apply {
+            text = if (key.id == "backspace") "" else key.label
+            textSize = when {
+                key.id in setOf("degree", "inverse", "clear") -> 18f
+                key.label.length > 2 -> 18f
+                key.id == "decimal" -> 26f
+                key.label == "e" || key.label == "ln" -> 21f
+                key.label == "√" || key.label == "π" -> 22f
+                key.id in setOf(
+                    "divide", "multiply", "subtract", "add", "equals",
+                    "percent", "modulo", "power", "factorial",
+                    "openParenthesis", "closeParenthesis"
+                ) -> 22f
+                else -> 24f
             }
-        )
-        dynamicKeys[key.id] = this
-        if (key.id == "degree") degreeButton = this
-        setOnClickListener { handleKeyPress(key) }
+            typeface = pixelSansBold
+            setTextColor(buttonTextColor(key))
+            isAllCaps = false
+            minWidth = 0
+            minHeight = 0
+            includeFontPadding = false
+            stateListAnimator = null
+            background = buttonBackground(key)
+            elevation = dp(if (key.label == "=" || key.label == "AC") 5 else 3).toFloat()
+            if (key.id == "backspace") {
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, 0)
+            }
+            addPressFeedback(
+                this,
+                onDown = if (key.id == "backspace") {
+                    { startBackspaceRepeat() }
+                } else {
+                    null
+                },
+                onUp = if (key.id == "backspace") {
+                    { stopBackspaceRepeat() }
+                } else {
+                    null
+                }
+            )
+            dynamicKeys[key.id] = this
+            if (key.id == "degree") degreeButton = this
+            setOnClickListener { handleKeyPress(key) }
+        }
     }
 
-    private fun buttonBackground(key: CalculatorKey): Drawable = RippleDrawable(
-        ColorStateList.valueOf(pressRipple),
-        NeonRoundedDrawable(
-            dp(28).toFloat(),
-            buttonFillColors(key),
-            buttonBorderColors(key),
-            dp(2).toFloat(),
-            buttonGlowColor(key),
-            dp(5).toFloat()
-        ),
-        null
-    )
+    private fun buttonBackground(key: CalculatorKey): Drawable {
+        val border = buttonBorderColors(key)
+        val innerBevel = buttonInnerBevelColors(key)
+        val isNarrow = key.id in setOf("openParenthesis", "closeParenthesis")
+        val cornerInsets = if (isNarrow) intArrayOf(3, 2, 1, 1) else intArrayOf(4, 2, 1, 1)
+        val pixelSize = if (isNarrow) dpF(2.6f) else dpF(3f)
+        return RippleDrawable(
+            ColorStateList.valueOf(pressRipple),
+            PixelButtonDrawable(
+                pixelSize = pixelSize,
+                cornerInsets = cornerInsets,
+                fillColor = buttonPrimaryFillColor(key),
+                innerTopHighlight = innerBevel[0],
+                innerBottomShadow = innerBevel[1],
+                borderTop = border[0],
+                borderMid = border[1],
+                borderBottom = border[2],
+                withDropShadow = true
+            ),
+            null
+        )
+    }
 
     private fun buttonTextColor(key: CalculatorKey): Int = when {
         key.id == "decimal" -> decimalText
@@ -1107,76 +1194,107 @@ class FloatingCalculatorView(
         else -> numberText
     }
 
-    private fun buttonFillColors(key: CalculatorKey): IntArray = when {
+    private fun buttonOutlineColor(key: CalculatorKey): Int = when {
+        key.id == "decimal" -> Color.TRANSPARENT
+        key.id == "equals" -> Color.parseColor("#240B1C")
+        key.id == "clear" || key.id == "backspace" -> Color.parseColor("#240805")
+        key.id in setOf("parentheses", "openParenthesis", "closeParenthesis", "percent") ->
+            Color.parseColor("#3B1804")
+        key.id in setOf("divide", "multiply", "subtract", "add", "modulo") ->
+            Color.parseColor("#06262A")
+        key.id in setOf(
+            "sqrt", "pi", "power", "factorial", "degree", "sin", "cos", "tan",
+            "inverse", "e", "ln", "log", "log2"
+        ) -> Color.parseColor("#1D0A10")
+        else -> Color.TRANSPARENT
+    }
+
+    private fun buttonPrimaryFillColor(key: CalculatorKey): Int = when {
+        key.id == "decimal" -> decimalFill
+        key.id == "equals" -> equalsFill
+        key.id == "clear" || key.id == "backspace" -> dangerFill
+        key.id in setOf("parentheses", "openParenthesis", "closeParenthesis", "percent") -> bracketFill
+        key.id in setOf("divide", "multiply", "subtract", "add", "modulo") -> operatorFill
+        key.id in setOf(
+            "sqrt", "pi", "power", "factorial", "degree", "sin", "cos", "tan",
+            "inverse", "e", "ln", "log", "log2"
+        ) -> scientificFill
+        else -> numberFill
+    }
+
+    private fun buttonInnerBevelColors(key: CalculatorKey): IntArray = when {
         key.id == "decimal" -> intArrayOf(
-            Color.parseColor("#FFF59D"),
-            decimalFill,
-            Color.parseColor("#EAB308")
+            Color.parseColor("#FFDA54"),
+            Color.parseColor("#CF8608")
         )
         key.id == "equals" -> intArrayOf(
-            Color.parseColor("#F5A3F8"),
-            equalsFill,
-            Color.parseColor("#A21CAF")
+            Color.parseColor("#A8548F"),
+            Color.parseColor("#5B1E4A")
         )
         key.id == "clear" || key.id == "backspace" -> intArrayOf(
-            Color.parseColor("#FCA5A5"),
-            dangerFill,
-            Color.parseColor("#B91C1C")
+            Color.parseColor("#E64838"),
+            Color.parseColor("#8A140E")
         )
         key.id in setOf("parentheses", "openParenthesis", "closeParenthesis", "percent") -> intArrayOf(
-            Color.parseColor("#FDBA74"),
-            bracketFill,
-            Color.parseColor("#C2410C")
+            Color.parseColor("#FFA838"),
+            Color.parseColor("#B84E06")
         )
         key.id in setOf("divide", "multiply", "subtract", "add", "modulo") -> intArrayOf(
-            Color.parseColor("#67E8F9"),
-            operatorFill,
-            Color.parseColor("#0891B2")
+            Color.parseColor("#2AAEB2"),
+            Color.parseColor("#085459")
         )
         key.id in setOf(
             "sqrt", "pi", "power", "factorial", "degree", "sin", "cos", "tan",
             "inverse", "e", "ln", "log", "log2"
         ) -> intArrayOf(
-            Color.parseColor("#D8B4FE"),
-            scientificFill,
-            Color.parseColor("#7E22CE")
+            Color.parseColor("#8A3860"),
+            Color.parseColor("#491530")
         )
         else -> intArrayOf(
-            Color.parseColor("#6B7280"),
-            Color.parseColor("#3F4650"),
-            numberFill
+            Color.parseColor("#FFE4B2"),
+            Color.parseColor("#D9994A")
         )
     }
 
     private fun buttonBorderColors(key: CalculatorKey): IntArray = when {
-        key.id == "decimal" -> intArrayOf(Color.WHITE, Color.parseColor("#FFF7AE"))
-        key.id == "equals" -> intArrayOf(Color.WHITE, Color.parseColor("#F5D0FE"))
-        key.id == "clear" || key.id == "backspace" ->
-            intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#FCA5A5"))
-        key.id in setOf("parentheses", "openParenthesis", "closeParenthesis", "percent") ->
-            intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#FED7AA"))
-        key.id in setOf("divide", "multiply", "subtract", "add", "modulo") ->
-            intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#A5F3FC"))
+        key.id == "decimal" -> intArrayOf(
+            Color.parseColor("#FFF2B0"),
+            Color.parseColor("#F5BA24"),
+            Color.parseColor("#B07008")
+        )
+        key.id == "equals" -> intArrayOf(
+            Color.parseColor("#FCE0F4"),
+            Color.parseColor("#D696C4"),
+            Color.parseColor("#7A3264")
+        )
+        key.id == "clear" || key.id == "backspace" -> intArrayOf(
+            Color.parseColor("#FCD8B0"),
+            Color.parseColor("#DC7854"),
+            Color.parseColor("#8C1F14")
+        )
+        key.id in setOf("parentheses", "openParenthesis", "closeParenthesis", "percent") -> intArrayOf(
+            Color.parseColor("#FFE4A8"),
+            Color.parseColor("#F7A940"),
+            Color.parseColor("#B85A0E")
+        )
+        key.id in setOf("divide", "multiply", "subtract", "add", "modulo") -> intArrayOf(
+            Color.parseColor("#E0FAF4"),
+            Color.parseColor("#86D6D2"),
+            Color.parseColor("#227C80")
+        )
         key.id in setOf(
             "sqrt", "pi", "power", "factorial", "degree", "sin", "cos", "tan",
             "inverse", "e", "ln", "log", "log2"
-        ) -> intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#E9D5FF"))
-        else -> intArrayOf(Color.parseColor("#E5E7EB"), Color.parseColor("#94A3B8"))
-    }
-
-    private fun buttonGlowColor(key: CalculatorKey): Int = when {
-        key.id == "decimal" -> Color.parseColor("#FACC15")
-        key.id == "equals" -> Color.parseColor("#D946EF")
-        key.id == "clear" || key.id == "backspace" -> Color.parseColor("#EF4444")
-        key.id in setOf("parentheses", "openParenthesis", "closeParenthesis", "percent") ->
-            Color.parseColor("#F97316")
-        key.id in setOf("divide", "multiply", "subtract", "add", "modulo") ->
-            Color.parseColor("#22D3EE")
-        key.id in setOf(
-            "sqrt", "pi", "power", "factorial", "degree", "sin", "cos", "tan",
-            "inverse", "e", "ln", "log", "log2"
-        ) -> Color.parseColor("#A855F7")
-        else -> Color.parseColor("#9CA3AF")
+        ) -> intArrayOf(
+            Color.parseColor("#FCE2AA"),
+            Color.parseColor("#F2C679"),
+            Color.parseColor("#B8722C")
+        )
+        else -> intArrayOf(
+            Color.parseColor("#FFF6DF"),
+            Color.parseColor("#F5C778"),
+            Color.parseColor("#BA762E")
+        )
     }
 
     /**
@@ -1705,27 +1823,65 @@ class FloatingCalculatorView(
     }
 
     /**
-     * The reference uses two slim diagonal strokes instead of a text glyph.
-     * Drawing them avoids font-dependent differences across Android devices.
+     * Crisp stepped pixel-art diagonal resize grip matching the retro golden theme.
      */
     private class ResizeHandleView(context: Context) : View(context) {
         private val density = resources.displayMetrics.density
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#D6E0FF")
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.SQUARE
-            alpha = 235
+        private val paint = Paint().apply {
+            isAntiAlias = false
+            style = Paint.Style.FILL
         }
-
-        private fun dp(value: Float): Float = value * density
+        private val outlineColor = Color.parseColor("#120804")
+        private val goldBright = Color.parseColor("#FCE0A6")
+        private val goldMid = Color.parseColor("#D49449")
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            paint.strokeWidth = dp(2f)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            canvas.drawLine(dp(6f), h - dp(7f), w - dp(7f), dp(6f), paint)
-            canvas.drawLine(dp(13f), h - dp(5f), w - dp(5f), dp(13f), paint)
+            val u = (2.2f * density).roundToInt().coerceAtLeast(2).toFloat()
+            val right = width - u * 2f
+            val bottom = height - u * 2f
+
+            fun drawStep(gx: Int, gy: Int, color: Int) {
+                val x = right - gx * u
+                val y = bottom - gy * u
+                paint.color = outlineColor
+                canvas.drawRect(x - u * 0.5f, y - u * 0.5f, x + u * 1.5f, y + u * 1.5f, paint)
+                paint.color = color
+                canvas.drawRect(x, y, x + u, y + u, paint)
+            }
+
+            // Long upper pixel-stepped diagonal bar
+            for (step in 0..5) {
+                val col = if (step % 2 == 0) goldBright else goldMid
+                drawStep(5 - step, step, col)
+            }
+            // Short lower-right pixel-stepped diagonal bar
+            for (step in 0..2) {
+                val col = if (step == 1) goldBright else goldMid
+                drawStep(2 - step, step, col)
+            }
+        }
+    }
+
+    companion object {
+        @Volatile
+        private var cachedPixelFont: Typeface? = null
+        private val thumbnailCache = ConcurrentHashMap<Int, Bitmap>()
+        private val thumbnailExecutor = Executors.newSingleThreadExecutor()
+
+        private fun getCachedPixelFont(context: Context): Typeface {
+            cachedPixelFont?.let { return it }
+            val loaded = try {
+                Typeface.create(
+                    ResourcesCompat.getFont(context.applicationContext, R.font.chakra_petch)
+                        ?: Typeface.DEFAULT_BOLD,
+                    Typeface.BOLD
+                )
+            } catch (_: Exception) {
+                Typeface.DEFAULT_BOLD
+            }
+            cachedPixelFont = loaded
+            return loaded
         }
     }
 }
