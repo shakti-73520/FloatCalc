@@ -21,6 +21,7 @@ BUILD_TOOLS_VERSION="${FLOATCALC_BUILD_TOOLS_VERSION:-34.0.0}"
 
 JDK_DIR="$CACHE_ROOT/jdk-$JDK_VERSION"
 APK="$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk"
+ROOT_APK="$PROJECT_DIR/app-release.apk"
 PROJECT_KEYSTORE="$ROOT_DIR/my-release-key.jks"
 
 trap 'printf "\nBuild failed at line %s. See the output above for the first error.\n" "$LINENO" >&2' ERR
@@ -101,7 +102,7 @@ java_is_suitable() {
     local major
     [[ -x "$java_bin" ]] || return 1
     major="$(java_major_version "$java_bin" || true)"
-    [[ "$major" =~ ^[0-9]+$ ]] && (( major >= 17 ))
+    [[ "$major" == "$JDK_VERSION" ]]
 }
 
 java_home_from_bin() {
@@ -222,7 +223,7 @@ setup_java() {
     if java_home="$(find_existing_java)"; then
         export JAVA_HOME="$java_home"
     else
-        echo "Java 17 or newer was not found; downloading a private Java 17 runtime..."
+        echo "Java ${JDK_VERSION} was not found; downloading a private Java ${JDK_VERSION} runtime..."
         mkdir -p "$CACHE_ROOT"
         if [[ ! -x "$JDK_DIR/bin/java" ]] || ! java_is_suitable "$JDK_DIR/bin/java"; then
             install_jdk
@@ -370,7 +371,10 @@ main() {
     "$ROOT_DIR/gradlew" -p "$PROJECT_DIR" assembleRelease --no-daemon --stacktrace
 
     [[ -f "$APK" ]] || die "Gradle completed but the release APK was not created."
-    printf "\nRelease APK:\n"
+    cp -- "$APK" "$ROOT_APK"
+    printf "\nSigned release APK:\n"
+    ls -lh "$ROOT_APK"
+    printf "\nGradle build output:\n"
     ls -lh "$APK"
 }
 

@@ -26,14 +26,14 @@ jobs:
 
       - name: Build signed release APK
         run: |
-          chmod +x FloatCalcbuild.sh
-          ./FloatCalcbuild.sh
+          chmod +x build-release.sh
+          ./build-release.sh
 
       - name: Stage APK
         run: |
           mkdir -p output
           DATE=$(date +'%Y%m%d-%H%M')
-          cp app/build/outputs/apk/release/app-release.apk \
+          cp app-release.apk \
             "output/FloatCalc-v${{ github.run_number }}-${DATE}-signed.apk"
 
       - name: Create GitHub Release

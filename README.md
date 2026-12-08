@@ -17,10 +17,12 @@ The project uses the same Gradle/Android/Kotlin toolchain and signing defaults a
 PW. From this directory:
 
 ```bash
-./gradlew assembleRelease
+./build-release.sh
 ```
 
-The release APK is written to `app/build/outputs/apk/release/app-release.apk`.
+The signed release APK is copied to `app-release.apk` in the project root. The
+Gradle build output is also available at
+`app/build/outputs/apk/release/app-release.apk`.
 The repository workflow is at `.github/workflows/build-floatcalc.yml`; the
 standalone project also contains a copy at `FloatCalc/.github/workflows/build.yml`
 so the folder can be moved into its own repository without changing the build.
